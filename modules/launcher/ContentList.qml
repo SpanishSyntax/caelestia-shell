@@ -41,6 +41,9 @@ Item {
     }
 
     readonly property var currentList: showWallpapers ? wallpaperList.item : appList.item // Can be either ListView or PathView, so can't type properly
+    readonly property bool ready: showWallpapers
+        ? (wallpaperList.status === Loader.Ready || wallpaperList.status === Loader.Error)
+        : (appList.item?.ready ?? false)
     // Only meaningful when a plugin supplies wallpaper categories.
     property string currentWallpaperTab: ""
     // Falls back to the first tab while `currentWallpaperTab` is unset or stale, so the picker never
@@ -152,7 +155,8 @@ Item {
 
         objectName: "launcherPreview"
 
-        anchors.right: parent.right
+        anchors.left: appList.right
+        anchors.leftMargin: root.Tokens.spacing.medium
         anchors.top: parent.top
         anchors.bottom: parent.bottom
 
@@ -377,13 +381,13 @@ Item {
     }
 
     Behavior on implicitWidth {
-        enabled: root.screenState.launcher
+        enabled: root.ready && root.screenState.launcher
 
         Anim {}
     }
 
     Behavior on implicitHeight {
-        enabled: root.screenState.launcher
+        enabled: root.ready && root.screenState.launcher
 
         Anim {}
     }

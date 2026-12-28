@@ -17,13 +17,30 @@ StyledListView {
     required property ScreenState screenState
 
     property string displayText
+    property bool ready: false
 
+    readonly property bool providersReady: providers.ready
+    readonly property bool initialReady: !search.text.startsWith(GlobalConfig.launcher.actionPrefix) || providersReady
     readonly property string requestedState: stateForText(search.text)
     readonly property string displayState: stateForText(displayText)
     readonly property Component preview: providers.previewFor(displayText)
     readonly property Component footer: providers.footerFor(displayText)
 
+    function finishInit(): void {
+        if (root.ready || !root.initialReady)
+            return;
+        root.displayText = root.search.text;
+        Qt.callLater(() => {
+            if (root.initialReady)
+                root.ready = true;
+        });
+    }
+
     function syncDisplayText(): void {
+        if (!root.ready) {
+            root.displayText = root.search.text;
+            return;
+        }
         if (screenState.launcher && requestedState === displayState)
             displayText = search.text;
     }
@@ -92,7 +109,11 @@ StyledListView {
 
     state: screenState.launcher ? requestedState : displayState
 
-    Component.onCompleted: displayText = search.text
+    onInitialReadyChanged: finishInit()
+    Component.onCompleted: {
+        displayText = search.text;
+        finishInit();
+    }
 
     states: [
         State {
@@ -133,6 +154,8 @@ StyledListView {
     ]
 
     transitions: Transition {
+        enabled: root.ready
+
         SequentialAnimation {
             ParallelAnimation {
                 Anim {
