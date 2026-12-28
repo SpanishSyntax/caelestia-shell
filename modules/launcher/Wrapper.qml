@@ -40,10 +40,7 @@ Item {
     implicitWidth: content.implicitWidth || 630 // Hard coded fallback for first open
     opacity: 1 - offsetScale
 
-    Component.onCompleted: Qt.callLater(() => {
-        void Apps;
-        PathPicker.reload("edit", null);
-    }) // Load apps and path index on init
+    Component.onCompleted: Qt.callLater(() => Apps) // Load apps on init
 
     Behavior on offsetScale {
         Anim {}

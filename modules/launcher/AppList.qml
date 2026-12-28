@@ -17,42 +17,17 @@ StyledListView {
     required property ScreenState screenState
 
     property string displayText
-    property string displayMode
-    property var displaySpec: null
 
-    readonly property string requestedState: stateFor(search.text, screenState.launcherMode)
-    readonly property string displayState: stateFor(displayText, displayMode)
-    readonly property string pathMode: pathModeFor(displayText, displayMode)
+    readonly property string requestedState: stateForText(search.text)
+    readonly property string displayState: stateForText(displayText)
     readonly property Component preview: providers.previewFor(displayText)
 
     function syncDisplayText(): void {
-        if (screenState.launcher && requestedState === displayState) {
-            displaySpec = screenState.launcherSpec;
-            displayMode = screenState.launcherMode;
+        if (screenState.launcher && requestedState === displayState)
             displayText = search.text;
-        }
     }
 
-    function pathModeFor(text: string, mode: string): string {
-        if (mode === "edit" || mode === "term" || mode === "pick")
-            return mode;
-
-        const prefix = GlobalConfig.launcher.actionPrefix;
-        if (text.startsWith(`${prefix}edit `))
-            return "edit";
-        if (text.startsWith(`${prefix}term `))
-            return "term";
-
-        return "";
-    }
-
-    function stateFor(text: string, mode: string): string {
-        if (mode === "custom")
-            return "custom";
-
-        if (pathModeFor(text, mode) !== "")
-            return "paths";
-
+    function stateForText(text: string): string {
         const prefix = GlobalConfig.launcher.actionPrefix;
         if (text.startsWith(prefix)) {
             for (const action of ["calc", "scheme"])
@@ -65,12 +40,8 @@ StyledListView {
         return "apps";
     }
 
-    function resultsFor(text: string, mode: string, spec: var): var {
-        switch (stateFor(text, mode)) {
-        case "custom":
-            return CustomPicker.query();
-        case "paths":
-            return PathPicker.query(text, pathModeFor(text, mode), spec);
+    function resultsForText(text: string): var {
+        switch (stateForText(text)) {
         case "actions":
             return [...Actions.query(text), ...providers.actionResults(text)];
         case "plugin":
@@ -91,7 +62,7 @@ StyledListView {
     }
 
     model: ScriptModel {
-        values: root.resultsFor(root.displayText, root.displayMode, root.displaySpec)
+        values: root.resultsForText(root.displayText)
         onValuesChanged: root.currentIndex = 0
     }
 
@@ -120,22 +91,7 @@ StyledListView {
 
     state: screenState.launcher ? requestedState : displayState
 
-    onStateChanged: {
-        if (state === "paths")
-            PathPicker.reload(pathModeFor(search.text, screenState.launcherMode), screenState.launcherSpec);
-        else if (state === "custom")
-            CustomPicker.reload(screenState.launcherSpec);
-    }
-
-    Component.onCompleted: {
-        displaySpec = screenState.launcherSpec;
-        displayMode = screenState.launcherMode;
-        displayText = search.text;
-        if (state === "paths")
-            PathPicker.reload(pathModeFor(search.text, screenState.launcherMode), screenState.launcherSpec);
-        else if (state === "custom")
-            CustomPicker.reload(screenState.launcherSpec);
-    }
+    Component.onCompleted: displayText = search.text
 
     states: [
         State {
@@ -150,20 +106,6 @@ StyledListView {
 
             PropertyChanges {
                 root.delegate: launcherItem
-            }
-        },
-        State {
-            name: "paths"
-
-            PropertyChanges {
-                root.delegate: pathItem
-            }
-        },
-        State {
-            name: "custom"
-
-            PropertyChanges {
-                root.delegate: customItem
             }
         },
         State {
@@ -215,11 +157,7 @@ StyledListView {
                 value: null
             }
             ScriptAction {
-                script: {
-                    root.displaySpec = root.screenState.launcherSpec;
-                    root.displayMode = root.screenState.launcherMode;
-                    root.displayText = root.search.text;
-                }
+                script: root.displayText = root.search.text
             }
             PropertyAction {
                 target: root
@@ -347,28 +285,9 @@ StyledListView {
         }
     }
 
-    Component {
-        id: pathItem
-
-        PathItem {
-            list: root
-        }
-    }
-
-    Component {
-        id: customItem
-
-        CustomItem {
-            list: root
-        }
-    }
     Connections {
         function onTextChanged() {
             root.syncDisplayText();
-            if (root.requestedState === "paths")
-                PathPicker.updateSearch(root.search.text, root.pathModeFor(root.search.text, root.screenState.launcherMode), root.screenState.launcherSpec);
-            else if (root.requestedState === "custom")
-                CustomPicker.updateSearch(root.search.text, root.screenState.launcherSpec);
         }
 
         target: root.search
@@ -377,26 +296,6 @@ StyledListView {
     Connections {
         function onLauncherChanged() {
             root.syncDisplayText();
-            if (root.screenState.launcher && root.requestedState === "paths")
-                PathPicker.reload(root.pathModeFor(root.search.text, root.screenState.launcherMode), root.screenState.launcherSpec);
-            else if (root.screenState.launcher && root.requestedState === "custom")
-                CustomPicker.reload(root.screenState.launcherSpec);
-        }
-
-        function onLauncherModeChanged() {
-            root.syncDisplayText();
-            if (root.screenState.launcher && root.requestedState === "paths")
-                PathPicker.reload(root.pathModeFor(root.search.text, root.screenState.launcherMode), root.screenState.launcherSpec);
-            else if (root.screenState.launcher && root.requestedState === "custom")
-                CustomPicker.reload(root.screenState.launcherSpec);
-        }
-
-        function onLauncherSpecChanged() {
-            root.syncDisplayText();
-            if (root.screenState.launcher && root.requestedState === "paths")
-                PathPicker.reload(root.pathModeFor(root.search.text, root.screenState.launcherMode), root.screenState.launcherSpec);
-            else if (root.screenState.launcher && root.requestedState === "custom")
-                CustomPicker.reload(root.screenState.launcherSpec);
         }
 
         target: root.screenState

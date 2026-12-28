@@ -21,7 +21,7 @@ Item {
     required property int padding
     required property int rounding
 
-    readonly property bool showWallpapers: screenState.launcherMode === "" && search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
+    readonly property bool showWallpapers: search.text.startsWith(`${GlobalConfig.launcher.actionPrefix}wallpaper `)
     readonly property var wallpaperTabs: WallpaperHooks.categories.map(category => ({
                 id: category,
                 text: category
@@ -39,6 +39,7 @@ Item {
         }
         currentWallpaperTab = root.wallpaperTabs[0].id;
     }
+
     readonly property var currentList: showWallpapers ? wallpaperList.item : appList.item // Can be either ListView or PathView, so can't type properly
     // Only meaningful when a plugin supplies wallpaper categories.
     property string currentWallpaperTab: ""
