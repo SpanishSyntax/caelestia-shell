@@ -14,7 +14,7 @@ Item {
     id: root
 
     property var canvas: null
-    property bool locked: !(canvas?.editing ?? Widgets.editing)
+    property bool locked: !Widgets.editing
     property real initialX: 100
     property real initialY: 100
     property bool resizable: false

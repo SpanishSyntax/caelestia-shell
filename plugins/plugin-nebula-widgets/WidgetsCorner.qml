@@ -17,9 +17,8 @@ import deeadly137.nebulawidgets
 StyledWindow {
     id: window
 
-    // The window object is not an item, so it inherits no screen from the scene. Config and Tokens
-    // are used directly on the root, so point both at this window's screen.
-    Config.screen: screen?.name ?? ""
+    // The window object is not an item, so it inherits no screen from the scene. Tokens is used
+    // directly on the root, so point it at this window's screen.
     Tokens.screen: screen?.name ?? ""
 
     name: "widget-corner"
@@ -59,10 +58,6 @@ StyledWindow {
     onOpenChanged: if (!open)
         adding = false
 
-    readonly property string screenName: screen?.name ?? ""
-    readonly property bool multiMonitor: Screens.screens.length > 1
-    readonly property bool editing: Widgets.isEditing(window.screenName)
-    readonly property bool hasWidgets: Widgets.list.some(widget => !widget.screen || widget.screen === window.screenName)
     readonly property color fill: Qt.alpha(Colours.tPalette.surface, 0.85)
     readonly property int rowHeight: 44
     readonly property string barPosition: Hooks.barPosition(Config)
@@ -75,7 +70,7 @@ StyledWindow {
     readonly property string family: Tokens.font.body.small.family
 
     function addType(entry: var): void {
-        const id = Widgets.add(entry.key, { screen: window.screenName });
+        const id = Widgets.add(entry.key, { screen: window.screen?.name ?? "" });
         window.adding = false;
         if (id !== "" && entry.picker)
             window.openWidget(id);
@@ -85,16 +80,9 @@ StyledWindow {
         const cfg = Widgets.get(id);
         if (!cfg)
             return;
-        const screen = Widgets.screenNamed(cfg.screen || window.screenName);
+        const screen = Widgets.screenNamed(cfg.screen || (window.screen?.name ?? ""));
         if (!screen)
             return;
-        if (Widgets.types[cfg.type]?.vcard) {
-            if (cfg.enabled !== true)
-                Widgets.update(id, { enabled: true });
-            window.open = false;
-            Widgets.openQuickCard(id, screen.name);
-            return;
-        }
         const size = cfg.size ?? 200;
         const x = (cfg.x ?? -1) < 0 ? Math.round((screen.width - size) / 2) : cfg.x;
         const y = (cfg.y ?? -1) < 0 ? Math.round((screen.height - size) / 2) : cfg.y;
@@ -177,8 +165,7 @@ StyledWindow {
 
                 Text {
                     Layout.fillWidth: true
-                    text: window.adding ? "Add widget" : (window.multiMonitor && window.screenName ? `Widgets · ${window.screenName}` : "Widgets")
-                    elide: Text.ElideRight
+                    text: window.adding ? "Add widget" : "Widgets"
                     color: Colours.palette.onSurface
                     font.family: window.family
                     font.pixelSize: 16
@@ -197,7 +184,7 @@ StyledWindow {
 
             Flickable {
                 Layout.fillWidth: true
-                visible: !window.adding && window.hasWidgets
+                visible: !window.adding
                 implicitHeight: Math.min(contentHeight, window.rowHeight * 5)
                 contentHeight: list.implicitHeight
                 clip: true
@@ -218,9 +205,8 @@ StyledWindow {
                             readonly property var cfg: Widgets.get(modelData) ?? ({})
                             readonly property bool on: cfg.enabled === true
 
-                            visible: !cfg.screen || cfg.screen === window.screenName
                             width: list.width
-                            height: visible ? window.rowHeight : 0
+                            height: window.rowHeight
 
                             HoverHandler {
                                 id: rowHover
@@ -266,23 +252,6 @@ StyledWindow {
                                 IconButton {
                                     implicitWidth: 32
                                     implicitHeight: 32
-                                    visible: window.multiMonitor
-                                    type: IconButton.Text
-                                    icon: "move_down"
-                                    opacity: rowHover.hovered ? 1 : 0
-                                    enabled: rowHover.hovered
-                                    onClicked: Widgets.moveToNextScreen(entry.modelData)
-
-                                    Behavior on opacity {
-                                        NumberAnimation {
-                                            duration: Tokens.anim.durations.expressiveFastEffects
-                                        }
-                                    }
-                                }
-
-                                IconButton {
-                                    implicitWidth: 32
-                                    implicitHeight: 32
                                     type: IconButton.Text
                                     icon: "delete"
                                     opacity: rowHover.hovered ? 1 : 0
@@ -306,18 +275,6 @@ StyledWindow {
                 }
             }
 
-            Text {
-                Layout.fillWidth: true
-                Layout.topMargin: Tokens.spacing.small
-                Layout.bottomMargin: Tokens.spacing.small
-                visible: !window.adding && !window.hasWidgets
-                text: window.multiMonitor && window.screenName ? `No widgets on ${window.screenName}` : "No widgets yet"
-                horizontalAlignment: Text.AlignHCenter
-                color: Colours.palette.onSurfaceVariant
-                font.family: window.family
-                font.pixelSize: 13
-            }
-
             // 21 widget types: scrolls like the list above
             Flickable {
                 Layout.fillWidth: true
@@ -333,7 +290,7 @@ StyledWindow {
                     width: parent.width
 
                     Repeater {
-                        model: window.adding ? Widgets.available(window.screenName) : []
+                        model: window.adding ? Widgets.available(window.screen?.name ?? "") : []
 
                         Item {
                             id: option
@@ -420,14 +377,14 @@ StyledWindow {
                     onClicked: window.adding = true
                 }
 
-                // Move and resize widgets on this monitor; click the empty desktop to finish
+                // Move and resize widgets; click the empty desktop to finish
                 IconTextButton {
-                    icon: window.editing ? "check" : "edit"
-                    text: window.editing ? "Done" : "Edit layout"
+                    icon: Widgets.editing ? "check" : "edit"
+                    text: Widgets.editing ? "Done" : "Edit layout"
                     type: IconTextButton.Tonal
                     onClicked: {
                         Widgets.closeMenu();
-                        Widgets.setEditing(window.screenName, !window.editing);
+                        Widgets.editing = !Widgets.editing;
                     }
                 }
             }
