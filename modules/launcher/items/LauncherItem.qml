@@ -12,14 +12,11 @@ Item {
 
     readonly property bool isPluginResult: modelData?.pluginLauncher === true
 
-    function activate(alternate = false): void {
+    function activate(): void {
         if (!root.isPluginResult)
             return;
 
-        if (alternate && typeof root.modelData.altActivate === "function")
-            root.modelData.altActivate(root.screenState);
-        else
-            root.modelData.activate?.(root.screenState, alternate);
+        root.modelData.activate?.(root.screenState);
         if (!root.modelData.keepOpen)
             root.screenState.launcher = false;
     }

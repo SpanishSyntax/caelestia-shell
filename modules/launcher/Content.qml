@@ -69,7 +69,7 @@ Item {
                     Wallpapers.setWallpaper(currentItem.modelData.path);
                     root.screenState.launcher = false;
                 } else if (currentItem.modelData?.pluginLauncher) {
-                    currentItem.activate(false);
+                    currentItem.activate();
                 } else if (text.startsWith(GlobalConfig.launcher.actionPrefix)) {
                     if (typeof currentItem.onClicked === "function")
                         currentItem.onClicked();
@@ -88,15 +88,6 @@ Item {
         Keys.onEscapePressed: root.screenState.launcher = false
 
         Keys.onPressed: event => {
-            if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ShiftModifier)) {
-                const currentItem = list.currentList?.currentItem;
-                if (currentItem?.modelData?.pluginLauncher) {
-                    currentItem.activate(true);
-                    event.accepted = true;
-                    return;
-                }
-            }
-
             if (!GlobalConfig.launcher.vimKeybinds)
                 return;
 
